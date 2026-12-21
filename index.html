@@ -449,7 +449,7 @@ async function carregarAvaliacoes(){
       mini.append(fig);
     });
     const temFrente = (a.vistas || []).some(v => v && v.n === 1 && v.arquivo);
-    const bAn = el('button', { className:'btn peq', type:'button', textContent:a.plano ? 'Abrir análise e planejamento' : 'Analisar e planejar', disabled:!temFrente });
+    const bAn = el('button', { className:'btn peq', type:'button', textContent:a.plano ? 'Abrir análise e planejamento' : 'Avaliar estas fotos', disabled:!temFrente });
     bAn.onclick = () => abrirAnaliseDaAvaliacao(a, bAn);
     const acoes = el('div', { className:'acoes' }, bAn);
     if (ehAdmin()){
@@ -463,7 +463,7 @@ async function carregarAvaliacoes(){
       acoes.append(bEx);
     }
     box.append(el('article', { className:'cartao avaliacao' },
-      el('div', { className:'cabeca' }, el('div', {}, el('strong', { textContent:fmtDataHora(a.criado_em) }),
+      el('div', { className:'cabeca' }, el('div', {}, el('strong', { textContent:(a.plano ? '📊 Avaliação · ' : '📷 Só fotos · ') + fmtDataHora(a.criado_em) }),
         el('div', { className:'sub', textContent:`${feitas} de 9 vistas${a.profissional ? ' · ' + a.profissional : ''}${a.plano ? ' · planejamento salvo' : ''}` }))),
       mini, acoes));
   });

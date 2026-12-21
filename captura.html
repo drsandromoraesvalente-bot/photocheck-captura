@@ -200,6 +200,12 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 4px}
       <label for="operador">Profissional responsável</label>
       <input type="text" id="operador" autocomplete="off" placeholder="Ex.: Dra. Ana Souza">
     </div>
+    <div class="campo" id="bloco-tipo"><span style="font-weight:600;font-size:14px">Tipo de captura</span>
+      <div class="modos" role="radiogroup" aria-label="Tipo de captura">
+        <label class="modo"><input type="radio" name="tipo" id="tipo-fotos" value="fotos" checked><strong>Só fotos</strong><span>Guarda as 9 vistas na ficha, sem análise. Dá para avaliar depois pela ficha.</span></label>
+        <label class="modo"><input type="radio" name="tipo" id="tipo-avaliacao" value="avaliacao"><strong>Fotos + avaliação</strong><span>Captura e, no fim, abre a DF Análise das fotos.</span></label>
+      </div>
+    </div>
     <div class="modos" role="radiogroup" aria-label="Modo de captura">
       <label class="modo"><input type="radio" name="modo" id="modo-consultorio" value="consultorio" checked><strong>No consultório</strong><span>Câmera traseira, celular no tripé, profissional conduz</span></label>
       <label class="modo"><input type="radio" name="modo" id="modo-casa" value="casa"><strong>Em casa</strong><span>Câmera frontal, a paciente se vê e a voz conduz</span></label>
@@ -254,7 +260,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 4px}
   </section>
 
   <div class="acoes">
-    <button class="btn" id="iniciar" disabled>Iniciar avaliação</button>
+    <button class="btn" id="iniciar" disabled>Iniciar captura</button>
     <button class="btn sec" id="analisar-fotos">Já tenho as fotos: analisar</button>
     <span class="status" id="status-modelo"><span class="ponto"></span><span>Preparando o rastreamento facial…</span></span>
   </div>
@@ -416,7 +422,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
    ESTADO
    ===================================================================== */
 const S = {
-  paciente:'', operador:'', modo:'consultorio', facing:'environment', voz:true,
+  paciente:'', operador:'', tipo:'fotos', modo:'consultorio', facing:'environment', voz:true,
   consentimentoEm:null, inicio:null, fim:null,
   fotos:Array(9).fill(null), puladas:new Set(), tentativasPulo:{}, fila:[], atual:0, refazendo:false,
   inicioVista:0, dicaDada:false, pularOferecido:false, okDesde:null, capturando:false,
@@ -1493,6 +1499,8 @@ VISTAS.forEach(v => {
 $('#iniciar').addEventListener('click', () => {
   S.paciente = $('#paciente').value.trim(); S.operador = $('#operador').value.trim();
   S.modo = document.querySelector('input[name=modo]:checked').value;
+  S.tipo = MARCA.modulos.analise ? document.querySelector('input[name=tipo]:checked').value : 'fotos';
+  $('#analisar').hidden = !MARCA.modulos.analise || S.tipo === 'fotos';
   S.facing = S.modo === 'casa' ? 'user' : 'environment';
   S.voz = $('#voz').checked; S.conversa = !!CONFIG.agenteKaptora && $('#conversa').checked; S.consentimentoEm = new Date().toISOString(); S.inicio = new Date(); S.fim = null;
   S.fotos.forEach(f => f && URL.revokeObjectURL(f.url));
@@ -1628,7 +1636,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 $('#linha-conversa').hidden = !CONFIG.agenteKaptora;
 // Módulos liberados para esta marca
 $('#bloco-tela').hidden = !MARCA.modulos.telaAoVivo;
-if (!MARCA.modulos.analise){ $('#analisar').hidden = true; $('#analisar-fotos').hidden = true; }
+if (!MARCA.modulos.analise){ $('#analisar').hidden = true; $('#analisar-fotos').hidden = true; $('#bloco-tipo').hidden = true; }
 if (!MARCA.modulos.fundoEscuro) $('#ver-fundo').hidden = true;
 // Começa a baixar o modelo enquanto o formulário é preenchido
 carregarModelo().catch(() => {});
