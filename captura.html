@@ -384,7 +384,7 @@ const CONFIG = {
   estabilidadeMs: 500,      // pose dentro da tolerância por 0,5 s
   dicaMs: 20000,            // instrução detalhada após 20 s
   pularMs: 40000,           // oferece pular após 40 s
-  intervaloCorrecaoMs: 2500,// no máximo uma correção falada a cada 2,5 s
+  intervaloCorrecaoMs: 5500,// no máximo uma correção falada a cada 5,5 s (fala calma, sem insistência)
   distancia: [0.17, 0.60],  // altura do rosto / altura do quadro: enquadramento amplo; depois o sistema recorta rosto e pescoço
   centro: 0.12,             // desvio máximo do centro do quadro
   esperaSuaveMs: 1500,      // luz e foco não travam o disparo: com o resto certo por 1,5 s, a foto sai
@@ -583,7 +583,7 @@ function avaliar(vista, d, m){
     CHIPS.forEach(([id]) => marca(id, false, null));
     r.rosto = { id:'rosto', ok:false, msg: vista && vista.perfil
       ? 'Perdi o rosto. Volte um pouco em direção à câmera, até a moldura ficar verde.'
-      : 'Não encontrei o rosto. Centralize o rosto na moldura.' };
+      : 'Não estou vendo o seu rosto. Com calma, coloque o rosto dentro da moldura.' };
     return r;
   }
   r.rosto = { id:'rosto', ok:true, msg:null };
@@ -593,43 +593,43 @@ function avaliar(vista, d, m){
   const amplia = ([a, b]) => { const c = (a + b) / 2, h = (b - a) / 2 * f; return [c - h, c + h]; };
   const fy = amplia(vista.yaw), fp = amplia(vista.pitch), fr = vista.roll * f;
   let msgAng = null;
-  if (yaw < fy[0]) msgAng = 'Gire um pouco para a sua direita.';
-  else if (yaw > fy[1]) msgAng = 'Gire um pouco para a sua esquerda.';
-  else if (pitch < fp[0]) msgAng = 'Levante um pouco o queixo.';
-  else if (pitch > fp[1]) msgAng = 'Abaixe um pouco o queixo.';
-  else if (Math.abs(roll) > fr) msgAng = 'Endireite a cabeça, sem inclinar para o ombro.';
+  if (yaw < fy[0]) msgAng = 'Agora, bem devagar, gire só um pouquinho para a sua direita.';
+  else if (yaw > fy[1]) msgAng = 'Agora, bem devagar, gire só um pouquinho para a sua esquerda.';
+  else if (pitch < fp[0]) msgAng = 'Levante o queixo só um pouquinho, com calma.';
+  else if (pitch > fp[1]) msgAng = 'Abaixe o queixo só um pouquinho, com calma.';
+  else if (Math.abs(roll) > fr) msgAng = 'Deixe a cabeça reta, sem inclinar para o ombro.';
   marca('angulo', !msgAng, msgAng);
 
   const [dmin0, dmax] = vista.dist || CONFIG.distancia;
   const dmin = S.modo === 'casa' ? dmin0 * 0.7 : dmin0;
   const altura = d.caixa.y1 - d.caixa.y0;
   marca('distancia', altura >= dmin && altura <= dmax,
-    altura < dmin ? 'Aproxime um pouco o celular.' : 'Afaste um pouco o celular.');
+    altura < dmin ? 'Pode aproximar o celular só um pouquinho.' : 'Pode afastar o celular só um pouquinho.');
 
   const cx = (d.caixa.x0 + d.caixa.x1)/2, cy = (d.caixa.y0 + d.caixa.y1)/2;
   const tc = CONFIG.centro * (vista.centroX || 1) * (S.modo === 'casa' ? 1.6 : 1) * (vista.perfil ? 1.4 : 1); // cabeça inclinada ou de perfil, ou em casa: mais folga
-  marca('centro', Math.abs(cx-0.5) <= tc && Math.abs(cy-0.5) <= tc*1.5, 'Centralize o rosto na moldura.');
+  marca('centro', Math.abs(cx-0.5) <= tc && Math.abs(cy-0.5) <= tc*1.5, 'Com calma, deixe o rosto no meio da moldura.');
 
   if (!m){ marca('luz', false, null); marca('foco', false, null); }
   else {
     const frontal = Math.abs((vista.yaw[0]+vista.yaw[1])/2) < 10;
     let msgLuz = null;
-    if (m.brilho < CONFIG.brilho[0]) msgLuz = 'Está escuro. Aumente a luz.';
-    else if (m.brilho > CONFIG.brilho[1] || m.estouro > CONFIG.estouro) msgLuz = 'A luz está forte demais. Diminua um pouco.';
+    if (m.brilho < CONFIG.brilho[0]) msgLuz = 'Está um pouco escuro. Se puder, aumente a luz.';
+    else if (m.brilho > CONFIG.brilho[1] || m.estouro > CONFIG.estouro) msgLuz = 'A luz está um pouco forte. Se puder, diminua.';
     else if (frontal && m.difLados > CONFIG.difLados) msgLuz = 'A luz está mais forte de um lado. Equilibre as duas luzes.';
     marca('luz', !msgLuz, msgLuz);
-    marca('foco', m.nitidez >= CONFIG.foco, 'Fique parada um instante.');
+    marca('foco', m.nitidez >= CONFIG.foco, 'Isso, agora fique paradinha um instante.');
   }
 
   const bs = d.bs, sorriso = ((bs.mouthSmileLeft||0) + (bs.mouthSmileRight||0))/2;
   // Cabeça abaixada: o detector de expressão erra muito nesse ângulo, então não bloqueia
   if (vista.expr === 'qualquer') marca('expressao', true, null);
   else if (vista.expr === 'sorriso') marca('expressao', sorriso >= CONFIG.sorrisoAmplo, 'Agora um sorriso bem aberto.');
-  else marca('expressao', sorriso < CONFIG.sorrisoNeutro && (bs.jawOpen||0) < CONFIG.bocaAberta, 'Relaxe o rosto, sem sorrir.');
+  else marca('expressao', sorriso < CONFIG.sorrisoNeutro && (bs.jawOpen||0) < CONFIG.bocaAberta, 'Relaxe o rosto, sem sorrir, bem natural.');
 
   if (vista.olhos){
     const piscada = Math.max(bs.eyeBlinkLeft||0, bs.eyeBlinkRight||0);
-    marca('olhos', piscada < CONFIG.olhoFechado, 'Mantenha os olhos abertos.');
+    marca('olhos', piscada < CONFIG.olhoFechado, 'Deixe os olhos abertos, bem tranquila.');
   } else marca('olhos', true, null);
   return r;
 }
@@ -654,32 +654,36 @@ if ('speechSynthesis' in window){ escolherVoz(); speechSynthesis.onvoiceschanged
 const FRASES = [
   ['abertura', MARCA.assistente.saudacao],
   ...VISTAS.flatMap(v => [[`vista-${v.n}-fala`, v.fala], [`vista-${v.n}-dica`, v.dica]]),
-  ['ok', 'ok'],
-  ['repetir', 'Quase. Vamos repetir, fique parada.'],
+  ['ok', 'Ótimo.'],
+  ['repetir', 'Quase lá. Vamos repetir com calma, fique paradinha.'],
   ['oferta-pular', 'Se preferir, toque em pular. Voltamos a esta foto no final.'],
-  ['pulou', 'Tudo bem, vamos para a próxima.'],
-  ['encerramento', 'Pronto, suas fotos estão salvas. Obrigada!'],
-  ['corr-rosto', 'Não encontrei o rosto. Centralize o rosto na moldura.'],
+  ['pulou', 'Sem problema, vamos para a próxima.'],
+  ['encerramento', 'Prontinho, suas fotos estão salvas. Muito obrigada!'],
+  ['corr-rosto', 'Não estou vendo o seu rosto. Com calma, coloque o rosto dentro da moldura.'],
   ['corr-perfil-perdido', 'Perdi o rosto. Volte um pouco em direção à câmera, até a moldura ficar verde.'],
-  ['corr-direita', 'Gire um pouco para a sua direita.'],
-  ['corr-esquerda', 'Gire um pouco para a sua esquerda.'],
-  ['corr-levante', 'Levante um pouco o queixo.'],
-  ['corr-abaixe', 'Abaixe um pouco o queixo.'],
-  ['corr-inclinacao', 'Endireite a cabeça, sem inclinar para o ombro.'],
-  ['corr-aproxime', 'Aproxime um pouco o celular.'],
-  ['corr-afaste', 'Afaste um pouco o celular.'],
-  ['corr-centralize', 'Centralize o rosto na moldura.'],
-  ['corr-escuro', 'Está escuro. Aumente a luz.'],
-  ['corr-luz-forte', 'A luz está forte demais. Diminua um pouco.'],
+  ['corr-direita', 'Agora, bem devagar, gire só um pouquinho para a sua direita.'],
+  ['corr-esquerda', 'Agora, bem devagar, gire só um pouquinho para a sua esquerda.'],
+  ['corr-levante', 'Levante o queixo só um pouquinho, com calma.'],
+  ['corr-abaixe', 'Abaixe o queixo só um pouquinho, com calma.'],
+  ['corr-inclinacao', 'Deixe a cabeça reta, sem inclinar para o ombro.'],
+  ['corr-aproxime', 'Pode aproximar o celular só um pouquinho.'],
+  ['corr-afaste', 'Pode afastar o celular só um pouquinho.'],
+  ['corr-centralize', 'Com calma, deixe o rosto no meio da moldura.'],
+  ['corr-escuro', 'Está um pouco escuro. Se puder, aumente a luz.'],
+  ['corr-luz-forte', 'A luz está um pouco forte. Se puder, diminua.'],
   ['corr-luz-lado', 'A luz está mais forte de um lado. Equilibre as duas luzes.'],
-  ['corr-parada', 'Fique parada um instante.'],
-  ['corr-relaxe', 'Relaxe o rosto, sem sorrir.'],
-  ['corr-olhos', 'Mantenha os olhos abertos.']
+  ['corr-parada', 'Isso, agora fique paradinha um instante.'],
+  ['corr-relaxe', 'Relaxe o rosto, sem sorrir, bem natural.'],
+  ['corr-olhos', 'Deixe os olhos abertos, bem tranquila.']
 ];
 const ID_DA_FRASE = new Map(); FRASES.forEach(([id, t]) => { if (!ID_DA_FRASE.has(t)) ID_DA_FRASE.set(t, id); });
 const SEM_AUDIO = new Set();
 const semAberturaGravada = NOME_IA !== 'Kaptora' || MARCA.assistente.saudacao !== window.MARCA_PADRAO.assistente.saudacao; // o MP3 gravado diz "Kaptora"
 const player = new Audio(); player.preload = 'auto';
+// ritmo mais calmo: toca a voz um pouco mais devagar, sem engrossar o tom
+player.preservesPitch = true; player.mozPreservesPitch = true; player.webkitPreservesPitch = true;
+player.addEventListener('play', () => { player.playbackRate = 0.9; });
+player.addEventListener('ended', () => { S.fimFala = performance.now(); });
 // Os MP3 da Kaptora ainda podem não existir. Confere uma vez ao abrir a página: sem eles,
 // a voz do celular fala direto, já no toque do botão (exigência do iPhone para liberar a voz).
 let audiosKaptora = false;
@@ -692,7 +696,7 @@ function falarSintetico(texto){
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(texto);
   if (!vozPt) escolherVoz();
-  u.lang = 'pt-BR'; if (vozPt) u.voice = vozPt; u.rate = 1.0; u.pitch = 1.04; u.volume = 1;
+  u.lang = 'pt-BR'; if (vozPt) u.voice = vozPt; u.rate = 0.88; u.pitch = 1.0; u.onend = () => { S.fimFala = performance.now(); }; u.volume = 1;
   u.onstart = () => { vozLiberada = true; };
   if (speechSynthesis.paused) speechSynthesis.resume();
   // iPhone: falar logo depois de um cancelamento às vezes engole a fala; um respiro curto evita isso.
@@ -1030,13 +1034,17 @@ function corrigir(r, agora){
   if (falha.id === 'luz'){
     const duro = ['rosto','angulo','distancia','centro','expressao','olhos'].every(k => r[k] && r[k].ok);
     if (duro || S.luzAvisada === S.atual) return;
-    if (agora - S.inicioVista < 3500 || agora - S.ultimaCorrecao < CONFIG.intervaloCorrecaoMs || falando()) return;
+    if (agora - S.inicioVista < 6000 || agora - S.ultimaCorrecao < CONFIG.intervaloCorrecaoMs || falando()) return;
     S.luzAvisada = S.atual; S.ultimaCorrecao = agora; falar(falha.msg); return;
   }
-  if (agora - S.inicioVista < 3500) return;                // dá tempo para a instrução principal
-  const intervalo = KAPTORA.ativa ? 5000 : CONFIG.intervaloCorrecaoMs; // na conversa, corrige com menos insistência
+  if (agora - S.inicioVista < 6000) return;                // dá tempo de ouvir e fazer a instrução principal
+  // só fala se o mesmo problema continuar por 1,5 s (evita frases a cada tremidinha)
+  if (S.falhaId !== falha.id){ S.falhaId = falha.id; S.falhaDesde = agora; return; }
+  if (agora - S.falhaDesde < 1500) return;
+  const intervalo = KAPTORA.ativa ? 7000 : CONFIG.intervaloCorrecaoMs; // na conversa, corrige com menos insistência
   if (agora - S.ultimaCorrecao < intervalo || falando()) return;
-  if (falha.msg === S.ultimaFala && agora - S.ultimaFalaEm < 6000) return;
+  if (agora - S.fimFala < 2500) return;                    // pausa depois de cada fala, como uma pessoa
+  if (falha.msg === S.ultimaFala && agora - S.ultimaFalaEm < 12000) return;
   S.ultimaCorrecao = agora; falar(falha.msg);
 }
 function temporizadores(agora){
@@ -1098,7 +1106,7 @@ async function capturar(manual){
   if (!manual && (!detMelhor || !r.angulo.ok)){
     S.capturando = false; S.inicioVista = Math.min(S.inicioVista, performance.now() - 3500);
     $('#correcao').textContent = 'Quase. Vamos repetir esta foto, fique parada.';
-    falar('Quase. Vamos repetir, fique parada.', true);
+    falar('Quase lá. Vamos repetir com calma, fique paradinha.', true);
     return;
   }
   const flash = $('#flash'); flash.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove('on')));
@@ -1133,7 +1141,7 @@ async function capturar(manual){
   S.puladas.delete(idx); delete S.tentativasPulo[idx];
   montarMiniaturas();
   $('#correcao').textContent = 'Foto salva.';
-  falar('ok', true);
+  falar('Ótimo.', true);
   await espera(700);
   S.capturando = false;
   if (S.refazendo){ S.refazendo = false; encerrarCaptura(); return; }
@@ -1144,11 +1152,11 @@ function pular(){
   if (S.refazendo){ S.refazendo = false; encerrarCaptura(); return; }
   S.tentativasPulo[idx] = (S.tentativasPulo[idx]||0) + 1;
   if (S.tentativasPulo[idx] < 2) S.fila.push(idx); else S.puladas.add(idx);
-  falar('Tudo bem, vamos para a próxima.', true);
+  falar('Sem problema, vamos para a próxima.', true);
   proxima();
 }
 function finalizar(){
-  falar('Pronto, suas fotos estão salvas. Obrigada!', true);
+  falar('Prontinho, suas fotos estão salvas. Muito obrigada!', true);
   encerrarCaptura(9000); // dá tempo da Kaptora se despedir
 }
 function encerrarCaptura(esperaKaptoraMs=0){
