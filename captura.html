@@ -403,11 +403,11 @@ const VISTAS = [
   { n:4, id:'tres-quartos-esquerda', nome:'3/4 esquerda', yaw:[-50,-40], pitch:[-3,3], roll:3, expr:'neutra', olhos:true,
     fala:'Agora devagar para a sua esquerda, até o mesmo ponto.',
     dica:'Gire só a cabeça para a sua esquerda, até a ponta do nariz quase encostar no contorno da bochecha. Os ombros ficam parados.' },
-  // Perfis: o rastreador satura perto de 90°, então aceita a partir de 65° (calibrar no piloto)
-  { n:5, id:'perfil-direito', nome:'Perfil direito', yaw:[65,100], pitch:[-4,4], roll:4, expr:'neutra', olhos:true,
+  // Perfis: o rastreador perde o rosto perto de 90°, então aceita a partir de 55°, com mais folga de inclinação
+  { n:5, id:'perfil-direito', nome:'Perfil direito', yaw:[55,100], pitch:[-6,6], roll:6, expr:'neutra', olhos:false, perfil:true,
     fala:'Continue girando para a sua direita, até ficar de perfil.',
     dica:'Gire até o perfil completo, de forma que a câmera veja só um lado do rosto. Olhe para um ponto fixo na parede.' },
-  { n:6, id:'perfil-esquerdo', nome:'Perfil esquerdo', yaw:[-100,-65], pitch:[-4,4], roll:4, expr:'neutra', olhos:true,
+  { n:6, id:'perfil-esquerdo', nome:'Perfil esquerdo', yaw:[-100,-55], pitch:[-6,6], roll:6, expr:'neutra', olhos:false, perfil:true,
     fala:'Agora o outro perfil, para a sua esquerda.',
     dica:'Gire até o outro perfil completo, de forma que a câmera veja só um lado do rosto. Olhe para um ponto fixo na parede.' },
   { n:7, id:'submentoniana', nome:'Submentoniana', yaw:[-5,5], pitch:[28,42], roll:4, expr:'neutra', olhos:false, dist:[0.17,0.62], centroX:2,
@@ -575,7 +575,9 @@ function avaliar(vista, d, m){
   const marca = (id, ok, msg) => { r[id] = { id, ok, msg: ok ? null : msg }; };
   if (!d){
     CHIPS.forEach(([id]) => marca(id, false, null));
-    r.rosto = { id:'rosto', ok:false, msg:'Não encontrei o rosto. Centralize o rosto na moldura.' };
+    r.rosto = { id:'rosto', ok:false, msg: vista && vista.perfil
+      ? 'Perdi o rosto. Volte um pouco em direção à câmera, até a moldura ficar verde.'
+      : 'Não encontrei o rosto. Centralize o rosto na moldura.' };
     return r;
   }
   r.rosto = { id:'rosto', ok:true, msg:null };
@@ -592,13 +594,14 @@ function avaliar(vista, d, m){
   else if (Math.abs(roll) > fr) msgAng = 'Endireite a cabeça, sem inclinar para o ombro.';
   marca('angulo', !msgAng, msgAng);
 
-  const [dmin, dmax] = vista.dist || CONFIG.distancia;
+  const [dmin0, dmax] = vista.dist || CONFIG.distancia;
+  const dmin = S.modo === 'casa' ? dmin0 * 0.7 : dmin0;
   const altura = d.caixa.y1 - d.caixa.y0;
   marca('distancia', altura >= dmin && altura <= dmax,
     altura < dmin ? 'Aproxime um pouco o celular.' : 'Afaste um pouco o celular.');
 
   const cx = (d.caixa.x0 + d.caixa.x1)/2, cy = (d.caixa.y0 + d.caixa.y1)/2;
-  const tc = CONFIG.centro * (vista.centroX || 1); // cabeça inclinada: o rosto desce no quadro, então a folga é maior
+  const tc = CONFIG.centro * (vista.centroX || 1) * (S.modo === 'casa' ? 1.6 : 1) * (vista.perfil ? 1.4 : 1); // cabeça inclinada ou de perfil, ou em casa: mais folga
   marca('centro', Math.abs(cx-0.5) <= tc && Math.abs(cy-0.5) <= tc*1.5, 'Centralize o rosto na moldura.');
 
   if (!m){ marca('luz', false, null); marca('foco', false, null); }
@@ -651,6 +654,7 @@ const FRASES = [
   ['pulou', 'Tudo bem, vamos para a próxima.'],
   ['encerramento', 'Pronto, suas fotos estão salvas. Obrigada!'],
   ['corr-rosto', 'Não encontrei o rosto. Centralize o rosto na moldura.'],
+  ['corr-perfil-perdido', 'Perdi o rosto. Volte um pouco em direção à câmera, até a moldura ficar verde.'],
   ['corr-direita', 'Gire um pouco para a sua direita.'],
   ['corr-esquerda', 'Gire um pouco para a sua esquerda.'],
   ['corr-levante', 'Levante um pouco o queixo.'],
@@ -1057,8 +1061,8 @@ function recorteRosto(det, W, H){
   det.lm.forEach(p => { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; });
   x0 *= W; x1 *= W; y0 *= H; y1 *= H;
   const fh = y1 - y0, fw = x1 - x0;
-  let topo = y0 - fh * 0.30, base = y1 + fh * 0.80;            // testa/cabelo em cima, pescoço inteiro embaixo
-  let h = base - topo, w = Math.max(h * 0.72, fw * 1.6), cx = (x0 + x1) / 2;
+  let topo = y0 - fh * 0.32, base = y1 + fh * 1.10;            // testa/cabelo em cima, pescoço inteiro embaixo
+  let h = base - topo, w = Math.max(h * 0.75, fw * 1.9), cx = (x0 + x1) / 2;
   if (w > W){ w = W; h = Math.min(h, w / 0.75); }
   if (h > H){ h = H; w = Math.min(W, h * 0.75); }
   let x = Math.round(Math.min(Math.max(0, cx - w / 2), W - w)), y = Math.round(Math.min(Math.max(0, topo), H - h));
@@ -1361,8 +1365,8 @@ function mascaraOval(W, H, dados){
   const topo = y0 - fh * 0.32, cy = (topo + y1) / 2, ry = (y1 - topo) / 2 + fh * 0.04;
   x.beginPath(); x.ellipse(cx - lado * fw * 0.06, cy, fw * 0.64, ry, 0, 0, Math.PI * 2); x.fill();
   // pescoço: faixa abaixo do queixo até a base, sem ombros
-  const pc = cx - lado * fw * 0.22, pl = fw * (lado ? 0.42 : 0.36), pt = y1 - fh * 0.35, pb = Math.min(H, y1 + fh * 0.8);
-  const g = x.createLinearGradient(0, pb - fh * 0.2, 0, pb); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  const pc = cx - lado * fw * 0.08, pl = fw * (lado ? 0.66 : 0.42), pt = y1 - fh * 0.35, pb = Math.min(H, y1 + fh * 1.15);
+  const g = x.createLinearGradient(0, pb - fh * 0.12, 0, pb); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.beginPath(); x.roundRect(pc - pl, pt, pl * 2, pb - pt, fw * 0.12); x.fill();
   return m;
 }
