@@ -126,7 +126,14 @@ dialog form{padding:20px;display:grid;gap:14px}
       <button class="btn" type="submit" id="b-entrar">Entrar</button>
       <p class="status" id="s-entrar" aria-live="polite"></p>
     </form>
-    <p class="rodape">Esqueceu a senha? Fale com o administrador da sua clínica.<br><span data-m="rodape"></span></p>
+    <form class="cartao" id="form-esqueci" hidden>
+      <h2 style="margin:0">Esqueci minha senha</h2>
+      <p class="sub" style="margin:0">Digite o seu e-mail. Enviamos um link para você criar uma senha nova, pelo celular, tablet ou computador.</p>
+      <div class="campo"><label for="r-email">E-mail</label><input type="email" id="r-email" autocomplete="username" required></div>
+      <div class="acoes"><button class="btn" type="submit" id="b-esqueci">Enviar link</button><button class="btn sec" type="button" id="b-esqueci-voltar">Voltar</button></div>
+      <p class="status" id="s-esqueci" aria-live="polite"></p>
+    </form>
+    <p class="rodape"><button type="button" id="b-esqueci-abrir" style="border:0;background:none;color:var(--acento);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:0">Esqueci minha senha</button><br><span data-m="rodape"></span></p>
   </div>
 </section>
 
@@ -265,6 +272,15 @@ dialog form{padding:20px;display:grid;gap:14px}
 <div id="analise-host" hidden></div>
 
 <!-- Paciente: nova ou editar -->
+<dialog id="d-nova-senha">
+  <form method="dialog" id="form-nova-senha" class="cartao" style="display:grid;gap:12px;border:0">
+    <h2 style="margin:0">Criar senha nova</h2>
+    <div class="campo"><label for="ns-senha">Nova senha</label><input type="password" id="ns-senha" autocomplete="new-password" minlength="8" required></div>
+    <div class="campo"><label for="ns-senha2">Repita a nova senha</label><input type="password" id="ns-senha2" autocomplete="new-password" minlength="8" required></div>
+    <div class="acoes"><button class="btn" type="submit" id="b-nova-senha">Salvar senha</button></div>
+    <p class="status" id="s-nova-senha" aria-live="polite"></p>
+  </form>
+</dialog>
 <dialog id="d-paciente">
   <form method="dialog" id="form-paciente">
     <h2 id="d-paciente-t">Nova paciente</h2>
@@ -324,8 +340,35 @@ $('#form-entrar').addEventListener('submit', async e => {
 });
 $('#b-sair').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
+/* ---------- Esqueci minha senha (funciona em qualquer aparelho) ---------- */
+$('#b-esqueci-abrir').onclick = () => { $('#b-esqueci-abrir').hidden = true; $('#form-entrar').hidden = true; $('#form-esqueci').hidden = false; $('#r-email').value = $('#e-email').value; status('#s-esqueci', ''); $('#r-email').focus(); };
+$('#b-esqueci-voltar').onclick = () => { $('#b-esqueci-abrir').hidden = false; $('#form-esqueci').hidden = true; $('#form-entrar').hidden = false; };
+$('#form-esqueci').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#r-email').value.trim().toLowerCase(); if (!email) return;
+  $('#b-esqueci').disabled = true; status('#s-esqueci', 'Enviando…');
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  $('#b-esqueci').disabled = false;
+  if (error) return status('#s-esqueci', /rate|limit|seconds/i.test(error.message) ? 'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.' : 'Não consegui enviar: ' + error.message, 'erro');
+  status('#s-esqueci', 'Se este e-mail tiver acesso, o link chega em instantes. Abra o e-mail neste aparelho e toque no link. Confira também o spam.', 'ok');
+});
+function pedirNovaSenha(){ status('#s-nova-senha', ''); $('#ns-senha').value = ''; $('#ns-senha2').value = ''; if (!$('#d-nova-senha').open) $('#d-nova-senha').showModal(); }
+$('#form-nova-senha').addEventListener('submit', async e => {
+  e.preventDefault();
+  const s1 = $('#ns-senha').value, s2 = $('#ns-senha2').value;
+  if (s1.length < 8) return status('#s-nova-senha', 'Use pelo menos 8 caracteres.', 'erro');
+  if (s1 !== s2) return status('#s-nova-senha', 'As duas senhas não conferem.', 'erro');
+  $('#b-nova-senha').disabled = true; status('#s-nova-senha', 'Salvando…');
+  const { error } = await sb.auth.updateUser({ password:s1 });
+  $('#b-nova-senha').disabled = false;
+  if (error) return status('#s-nova-senha', 'Não salvou: ' + error.message, 'erro');
+  status('#s-nova-senha', 'Senha nova salva.', 'ok');
+  setTimeout(() => $('#d-nova-senha').close(), 900);
+});
+
 let iniciou = false;
 sb.auth.onAuthStateChange((ev, sessao) => {
+  if (ev === 'PASSWORD_RECOVERY') setTimeout(pedirNovaSenha, 0);   // veio pelo link do e-mail "Esqueci minha senha"
   if (ev === 'SIGNED_OUT' || !sessao){ ST.sessao = null; $('#painel').hidden = true; $('#entrar').hidden = false; iniciou = false; return; }
   ST.sessao = sessao; ST.email = (sessao.user.email || '').toLowerCase();
   if (!iniciou){ iniciou = true; entrar(); }
