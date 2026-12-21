@@ -16,7 +16,7 @@
   --bg:#f9f5ed; --fg:#162d25; --fg2:#4d5a53; --linha:#e3dac8; --cartao:#fffdf8; --acento:#9c8152;
   --botao-bg:#162d25; --botao-fg:#f9f5ed;
   --ok:#3c8558; --alerta:#a8721d; --erro:#b04a3a;
-  --cap-bg:#0a1310; --cap-fg:#f9f5ed; --cap-fg2:rgba(249,245,237,.68); --cap-painel:rgba(10,19,16,.78);
+  --cap-bg:#000; --cap-fg:#f9f5ed; --cap-fg2:rgba(249,245,237,.68); --cap-painel:rgba(0,0,0,.8);
   --f-display:'Marcellus','Iowan Old Style','Times New Roman',serif;
   --f-corpo:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-num:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
@@ -110,9 +110,10 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 4px}
 .linha-hud{display:flex;gap:14px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
 .chip{font-size:12px;font-weight:600;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid rgba(249,245,237,.22);color:var(--cap-fg2);display:inline-flex;gap:6px;align-items:center}
-.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:rgba(249,245,237,.35)}
-.chip.ok{color:var(--cap-fg);border-color:rgba(206,183,142,.6)}
-.chip.ok::before{background:#8fd3a8}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 6px #ff3b3b}
+.chip{border-color:rgba(255,59,59,.45)}
+.chip.ok{color:var(--cap-fg);border-color:rgba(34,229,139,.6)}
+.chip.ok::before{background:#22e58b;box-shadow:0 0 6px #22e58b}
 .hud{display:grid;gap:4px;justify-items:end}
 #pad{width:132px;height:92px;border-radius:8px;background:rgba(10,19,16,.55);border:1px solid rgba(249,245,237,.2)}
 .hud-num{font-family:var(--f-num);font-size:11px;color:var(--cap-fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -210,7 +211,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 4px}
       <label class="modo"><input type="radio" name="modo" id="modo-consultorio" value="consultorio" checked><strong>No consultório</strong><span>Câmera traseira, celular no tripé, profissional conduz</span></label>
       <label class="modo"><input type="radio" name="modo" id="modo-casa" value="casa"><strong>Em casa</strong><span>Câmera frontal, a paciente se vê e a voz conduz</span></label>
     </div>
-    <div class="campo"><span style="font-weight:600;font-size:14px">Fundo das fotos</span>
+    <div class="campo" hidden><span style="font-weight:600;font-size:14px">Fundo das fotos</span>
       <div class="modos" role="radiogroup" aria-label="Fundo das fotos">
         <label class="modo"><input type="radio" name="fundo" id="fundo-escuro" value="escuro" checked><strong>Escuro</strong><span>Grafite liso, destaca o contorno</span></label>
         <label class="modo"><input type="radio" name="fundo" id="fundo-claro" value="claro"><strong>Claro</strong><span>Cinza-claro liso, sem sombras</span></label>
@@ -370,7 +371,7 @@ const CONFIG = {
   dicaMs: 20000,            // instrução detalhada após 20 s
   pularMs: 40000,           // oferece pular após 40 s
   intervaloCorrecaoMs: 2500,// no máximo uma correção falada a cada 2,5 s
-  distancia: [0.22, 0.72],  // altura do rosto / altura do quadro: enquadramento amplo; depois o sistema recorta rosto e pescoço
+  distancia: [0.17, 0.60],  // altura do rosto / altura do quadro: enquadramento amplo; depois o sistema recorta rosto e pescoço
   centro: 0.12,             // desvio máximo do centro do quadro
   esperaSuaveMs: 1500,      // luz e foco não travam o disparo: com o resto certo por 1,5 s, a foto sai
   brilho: [55, 215],        // brilho médio do rosto, 0–255
@@ -401,13 +402,13 @@ const VISTAS = [
   { n:6, id:'perfil-esquerdo', nome:'Perfil esquerdo', yaw:[-100,-65], pitch:[-4,4], roll:4, expr:'neutra', olhos:true,
     fala:'Agora o outro perfil, para a sua esquerda.',
     dica:'Gire até o outro perfil completo, de forma que a câmera veja só um lado do rosto. Olhe para um ponto fixo na parede.' },
-  { n:7, id:'submentoniana', nome:'Submentoniana', yaw:[-5,5], pitch:[28,42], roll:4, expr:'neutra', olhos:false, dist:[0.22,0.75], centroX:2,
+  { n:7, id:'submentoniana', nome:'Submentoniana', yaw:[-5,5], pitch:[28,42], roll:4, expr:'neutra', olhos:false, dist:[0.17,0.62], centroX:2,
     fala:'Volte de frente e levante o queixo devagar.',
     dica:'De frente para a câmera, incline a cabeça para trás, mostrando a região embaixo do queixo e o pescoço.' },
-  { n:8, id:'queixo-abaixado', nome:'Queixo abaixado', yaw:[-5,5], pitch:[-38,-22], roll:4, expr:'qualquer', olhos:false, dist:[0.20,0.75], centroX:2,
+  { n:8, id:'queixo-abaixado', nome:'Queixo abaixado', yaw:[-5,5], pitch:[-38,-22], roll:4, expr:'qualquer', olhos:false, dist:[0.16,0.62], centroX:2,
     fala:'Agora abaixe o queixo, olhando para o chão.',
     dica:'Abaixe o queixo em direção ao peito, olhando para o chão, sem curvar os ombros.' },
-  { n:9, id:'vista-superior', nome:'Vista superior', yaw:[-5,5], pitch:[-55,-35], roll:4, expr:'qualquer', olhos:false, dist:[0.18,0.75], centroX:2,
+  { n:9, id:'vista-superior', nome:'Vista superior', yaw:[-5,5], pitch:[-55,-35], roll:4, expr:'qualquer', olhos:false, dist:[0.15,0.62], centroX:2,
     fala:'Abaixe um pouco mais e segure.',
     dica:'Abaixe a cabeça um pouco mais, como se olhasse para os seus pés, e segure parada.' }
 ];
@@ -854,6 +855,8 @@ function aviso(titulo, texto, botao){
    DESENHO (moldura, contorno, barra de estabilidade, painel de pose)
    ===================================================================== */
 const sob = $('#sobreposicao'), ctx = sob.getContext('2d');
+// Guias da captura: vermelho = fora da posição, verde = posição certa / capturando
+const GUIA = { fora:'#ff3b3b', dentro:'#22e58b', foraSuave:'rgba(255,59,59,.55)', dentroSuave:'rgba(34,229,139,.6)' };
 function ajustarCanvas(){
   const dpr = Math.min(2, window.devicePixelRatio||1);
   const w = sob.clientWidth, h = sob.clientHeight;
@@ -875,20 +878,26 @@ function desenhar(d, okTudo, progresso){
   const ry = ((dmin+dmax)/2) * mp.vh * mp.esc * 0.62, rx = ry * 0.76;
   const cx = w/2, cy = h*0.44;
   // moldura oval
-  ctx.lineWidth = 2; ctx.setLineDash(okTudo ? [] : [7,7]);
-  ctx.strokeStyle = okTudo ? 'rgba(206,183,142,.95)' : 'rgba(249,245,237,.45)';
+  const corEstado = okTudo ? GUIA.dentro : GUIA.fora;
+  ctx.save(); ctx.shadowColor = corEstado; ctx.shadowBlur = 12;
+  ctx.lineWidth = 3.5; ctx.setLineDash(okTudo ? [] : [10,8]);
+  ctx.strokeStyle = corEstado;
   ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  // marcas de mira (cantos), estilo equipamento de captura
+  ctx.lineWidth = 3; const mx = rx + 22, my = ry + 22, L = 22;
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.moveTo(cx + sx*mx, cy + sy*(my - L)); ctx.lineTo(cx + sx*mx, cy + sy*my); ctx.lineTo(cx + sx*(mx - L), cy + sy*my); ctx.stroke(); });
   if (progresso > 0){
-    ctx.lineWidth = 5; ctx.strokeStyle = '#ceb78e'; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.ellipse(cx, cy, rx+9, ry+9, 0, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.min(1,progresso)); ctx.stroke();
+    ctx.lineWidth = 6; ctx.strokeStyle = GUIA.dentro; ctx.shadowColor = GUIA.dentro; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx+10, ry+10, 0, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.min(1,progresso)); ctx.stroke();
   }
+  ctx.restore();
   // contorno do rosto detectado
   if (d){
-    ctx.lineWidth = 1.5; ctx.strokeStyle = okTudo ? 'rgba(206,183,142,.85)' : 'rgba(206,183,142,.5)';
+    ctx.lineWidth = 2; ctx.strokeStyle = okTudo ? GUIA.dentroSuave : GUIA.foraSuave;
     ctx.beginPath();
     CONTORNO.forEach((i, k) => { const [x,y] = mp.f(d.lm[i]); k ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
     ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = 'rgba(249,245,237,.8)';
+    ctx.fillStyle = okTudo ? GUIA.dentro : GUIA.fora;
     [1, 33, 263, 152].forEach(i => { const [x,y] = mp.f(d.lm[i]); ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2); ctx.fill(); });
   }
 }
@@ -902,11 +911,12 @@ function desenharPad(vista, pose){
   pctx.beginPath(); pctx.moveTo(W/2,8); pctx.lineTo(W/2,H-8); pctx.moveTo(8,H/2); pctx.lineTo(W-8,H/2); pctx.stroke();
   const xa = X(vista.yaw[0]), xb = X(vista.yaw[1]), ya = Y(vista.pitch[1]), yb = Y(vista.pitch[0]);
   const rx = Math.min(xa,xb), rw = Math.max(6, Math.abs(xb-xa)), rh = Math.max(6, yb-ya);
-  pctx.fillStyle = 'rgba(206,183,142,.22)'; pctx.strokeStyle = 'rgba(206,183,142,.9)';
+  pctx.fillStyle = 'rgba(34,229,139,.18)'; pctx.strokeStyle = GUIA.dentro;
   pctx.fillRect(rx, ya, rw, rh); pctx.strokeRect(rx, ya, rw, rh);
   if (pose){
     const px = Math.max(6, Math.min(W-6, X(pose.yaw))), py = Math.max(6, Math.min(H-6, Y(pose.pitch)));
-    pctx.fillStyle = '#f9f5ed'; pctx.beginPath(); pctx.arc(px, py, 7, 0, Math.PI*2); pctx.fill();
+    const dentroAlvo = pose.yaw >= Math.min(vista.yaw[0], vista.yaw[1]) && pose.yaw <= Math.max(vista.yaw[0], vista.yaw[1]) && pose.pitch >= vista.pitch[0] && pose.pitch <= vista.pitch[1];
+    pctx.fillStyle = dentroAlvo ? GUIA.dentro : GUIA.fora; pctx.beginPath(); pctx.arc(px, py, 7, 0, Math.PI*2); pctx.fill();
   }
 }
 
@@ -1287,9 +1297,9 @@ async function baixarPacote(){
    o fundo com uma cor única. O rosto nunca é alterado; a original é mantida.
    ===================================================================== */
 // Fundo colocado pelo sistema: escuro ou claro (lembrado no aparelho)
-const FUNDOS = { escuro:'#0d0f0e', claro:'#e9e7e2' };
-let FUNDO_COR = params.get('fundo') || FUNDOS.escuro;
-try { if (localStorage.getItem('kaptora-fundo') === 'claro' && !params.get('fundo')){ FUNDO_COR = FUNDOS.claro; $('#fundo-claro').checked = true; } } catch(e){}
+// Padrão Kaptora: fundo sempre preto (destaca contorno e pele)
+const FUNDOS = { escuro:'#000000', claro:'#000000' };
+let FUNDO_COR = FUNDOS.escuro;
 document.querySelectorAll('input[name=fundo]').forEach(r => r.addEventListener('change', () => {
   FUNDO_COR = FUNDOS[r.value] || FUNDOS.escuro; try { localStorage.setItem('kaptora-fundo', r.value); } catch(e){}
 }));
@@ -1372,7 +1382,7 @@ async function fotoComFundoEscuro(blob, dados){
   return new Promise(res => out.toBlob(res, 'image/jpeg', 0.95));
 }
 function gerarFundoEscuro(idx){
-  if (!MARCA.modulos.fundoEscuro) return;
+  // Fundo preto sempre aplicado (padrão Kaptora)
   const f = S.fotos[idx]; if (!f) return;
   filaFundo = filaFundo.then(async () => {
     if (S.fotos[idx] !== f) return;                    // a foto foi refeita no meio do caminho
@@ -1637,7 +1647,6 @@ $('#linha-conversa').hidden = !CONFIG.agenteKaptora;
 // Módulos liberados para esta marca
 $('#bloco-tela').hidden = !MARCA.modulos.telaAoVivo;
 if (!MARCA.modulos.analise){ $('#analisar').hidden = true; $('#analisar-fotos').hidden = true; $('#bloco-tipo').hidden = true; }
-if (!MARCA.modulos.fundoEscuro) $('#ver-fundo').hidden = true;
 // Começa a baixar o modelo enquanto o formulário é preenchido
 carregarModelo().catch(() => {});
 

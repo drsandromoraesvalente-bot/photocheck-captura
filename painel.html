@@ -259,7 +259,7 @@ function desenharGuia(m){
   const cx = guia.getContext('2d'); cx.clearRect(0, 0, guia.width, guia.height);
   if (!m || !m.caixa || !video.videoWidth) return;
   const W = guia.width, H = guia.height, c = m.caixa;
-  cx.strokeStyle = m.ok ? '#7cc097' : '#ceb78e'; cx.lineWidth = 3 * devicePixelRatio;
+  cx.strokeStyle = m.ok ? '#22e58b' : '#ff3b3b'; cx.lineWidth = 3 * devicePixelRatio;
   const x = c.x0 * W, y = c.y0 * H, w = (c.x1 - c.x0) * W, h = (c.y1 - c.y0) * H, r = Math.min(w, h) * 0.12;
   cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); cx.stroke();
 }
