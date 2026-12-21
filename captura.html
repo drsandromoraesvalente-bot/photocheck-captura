@@ -251,7 +251,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 4px}
       <li><label><input type="checkbox" id="p2"> Sem óculos, sem brincos grandes e sem maquiagem pesada</label></li>
       <li><label><input type="checkbox" id="p6"> Blusa sem gola e sem manga: pescoço e ombros livres</label></li>
       <li><label><input type="checkbox" id="p7"> Cadeira giratória firme, travada no lugar</label></li>
-      <li><label><input type="checkbox" id="p3"> O fundo pode ser qualquer um: o sistema troca por fundo liso</label></li>
+      <li><label><input type="checkbox" id="p3"> Pano branco fosco e liso atrás da paciente, bem esticado (o sistema troca por fundo preto)</label></li>
       <li><label><input type="checkbox" id="p4"> Luz frontal e suave, sem luz forte de teto</label></li>
       <li><label><input type="checkbox" id="p5"> Celular na altura dos olhos, a cerca de 1 metro</label></li>
     </ul>
@@ -1365,6 +1365,7 @@ function mascaraOval(W, H, dados){
   // lado para onde o nariz aponta (perfil e 3/4): o pescoço fica atrás do queixo
   const nx = (pts[1][0] * Wf - ox) * k;
   const lado = Math.abs(nx - cx) > fw * 0.25 ? Math.sign(nx - cx) : 0;
+  m.rosto = { cx, cy:(y0 + y1) / 2, rx:fw * 0.40, ry:fh * 0.46 };
   x.filter = `blur(${Math.max(4, Math.round(fw * 0.035))}px)`;
   x.fillStyle = '#fff';
   // cabeça: do cabelo ao queixo, com as orelhas
@@ -1376,17 +1377,54 @@ function mascaraOval(W, H, dados){
   x.fillStyle = g; x.beginPath(); x.roundRect(pc - pl, pt, pl * 2, pb - pt, fw * 0.12); x.fill();
   return m;
 }
+// Recorte pelo pano branco: quando a borda de cima e dos lados é clara e lisa, separa a pessoa pela cor.
+// Fica bem mais limpo que o recorte por IA no perfil e no contorno do cabelo.
+function mascaraPorCor(cv){
+  const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  const b = Math.max(3, Math.round(Math.min(w, h) * 0.04)), R = [], G = [], B = [];
+  const amostra = (x, y) => { const i = (y * w + x) * 4; R.push(d[i]); G.push(d[i + 1]); B.push(d[i + 2]); };
+  for (let y = 0; y < b; y += 2) for (let x = 0; x < w; x += 3) amostra(x, y);
+  for (let y = b; y < h * 0.6; y += 3) for (let x = 0; x < b; x += 2){ amostra(x, y); amostra(w - 1 - x, y); }
+  const med = a => { const c = a.slice().sort((p, q) => p - q); return c[c.length >> 1]; };
+  const mr = med(R), mg = med(G), mb = med(B);
+  const dist = []; for (let i = 0; i < R.length; i++) dist.push(Math.hypot(R[i] - mr, G[i] - mg, B[i] - mb));
+  const espalho = med(dist), lum = 0.299 * mr + 0.587 * mg + 0.114 * mb;
+  if (lum < 135 || espalho > 16) return null;              // sem pano claro e liso: fica com a IA
+  const t0 = 22 + espalho * 1.5, t1 = t0 + 40;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const ox = out.getContext('2d'), im = ox.createImageData(w, h), o = im.data;
+  for (let i = 0; i < d.length; i += 4){
+    // compara cor e brilho; sombra suave no pano (mais escuro, mesma cor) conta menos
+    const dr = d[i] - mr, dg = d[i + 1] - mg, db = d[i + 2] - mb;
+    const l = (dr + dg + db) / 3, cor = Math.hypot(dr - l, dg - l, db - l);
+    const v = Math.hypot(cor * 1.6, l < 0 ? l * 0.55 : l);
+    o[i] = o[i + 1] = o[i + 2] = 255; o[i + 3] = Math.max(0, Math.min(255, (v - t0) / (t1 - t0) * 255));
+  }
+  ox.putImageData(im, 0, 0);
+  return out;
+}
 async function fotoComFundoEscuro(blob, dados){
   const img = await createImageBitmap(blob);
   const W = img.width, H = img.height;
   const oval = mascaraOval(W, H, dados);
   // 1) recorte da pessoa (quando o aparelho consegue rodar o modelo)
   let pessoaMask = null;
+  const esc = Math.min(1, 1024 / Math.max(W, H));
+  const pequeno = document.createElement('canvas'); pequeno.width = Math.round(W * esc); pequeno.height = Math.round(H * esc);
+  pequeno.getContext('2d').drawImage(img, 0, 0, pequeno.width, pequeno.height);
+  // 0) pano branco atrás: recorte pela cor, com o centro do rosto sempre protegido
   try {
+    const key = mascaraPorCor(pequeno);
+    if (key){
+      const mk = document.createElement('canvas'); mk.width = W; mk.height = H;
+      const mx = mk.getContext('2d'); mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high';
+      mx.drawImage(key, 0, 0, W, H);
+      const ro = oval.rosto; if (ro){ mx.fillStyle = '#fff'; mx.beginPath(); mx.ellipse(ro.cx, ro.cy, ro.rx, ro.ry, 0, 0, Math.PI * 2); mx.fill(); }
+      pessoaMask = mk;
+    }
+  } catch(e){ console.error('recorte pelo pano', e); }
+  if (!pessoaMask) try {
     const seg = await carregarSegmentador();
-    const esc = Math.min(1, 1024 / Math.max(W, H));
-    const pequeno = document.createElement('canvas'); pequeno.width = Math.round(W * esc); pequeno.height = Math.round(H * esc);
-    pequeno.getContext('2d').drawImage(img, 0, 0, pequeno.width, pequeno.height);
     const r = await seg.processar(pequeno);
     const mk = document.createElement('canvas'); mk.width = W; mk.height = H;
     const mx = mk.getContext('2d'); mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high';
