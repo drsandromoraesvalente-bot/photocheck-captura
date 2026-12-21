@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Kaptora · Administração</title>
 <script src="./marca.js"></script>
+<script>window.kaptoraVoltar = () => { location.href = './'; };</script>
 <script src="./atualizar.js"></script>
 <script src="./lib/supabase-js-2.45.4.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,7 +84,8 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0}
 <body>
 <header class="topo">
   <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
-  <div class="marca"><span class="selo">K</span><span class="wordmark"><b>Kaptora</b><small>Face Scan</small></span><span class="marca-sub" style="flex-basis:auto;padding-left:6px">Administração</span></div>
+  <div style="display:flex;align-items:center;gap:10px;min-width:0"><button data-voltar></button>
+  <div class="marca"><span class="selo">K</span><span class="wordmark"><b>Kaptora</b><small>Face Scan</small></span><span class="marca-sub" style="flex-basis:auto;padding-left:6px">Administração</span></div></div>
   <button data-atualizar></button>
   </div>
   <div class="acoes" style="align-items:center"><span class="quem" id="quem"></span><a class="btn sec" href="./captura.html?marca=padrao" target="_blank" rel="noopener">Abrir o app Kaptora</a><button class="btn sec" id="sair" hidden>Sair</button></div>

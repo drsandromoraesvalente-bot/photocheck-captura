@@ -68,6 +68,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0;line-hei
 
 /* Painel */
 .topo{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha);padding:12px max(16px,env(safe-area-inset-left))}
+#clinica{max-width:46vw;border:1px solid var(--acento);background:var(--cartao);color:var(--fg);border-radius:999px;padding:8px 12px;font-weight:600;font-size:14px}
 .topo .linha1{display:flex;align-items:center;gap:12px;justify-content:space-between;max-width:1100px;margin:0 auto}
 .topo select{border:1px solid var(--linha);background:var(--cartao);border-radius:999px;padding:8px 12px;min-height:40px;max-width:42vw}
 .topo .marca{flex-wrap:nowrap;min-width:0}
@@ -142,8 +143,9 @@ dialog form{padding:20px;display:grid;gap:14px}
 <div id="painel" hidden>
   <header class="topo">
     <div class="linha1">
-      <div class="marca"><span class="selo" data-m="selo">K</span><span class="wordmark" data-m="wordmark"><b>Kaptora</b><small>Face Scan</small></span></div>
-      <div style="display:flex;align-items:center;gap:8px"><select id="clinica" aria-label="Clínica" hidden></select><button data-atualizar></button></div>
+      <div style="display:flex;align-items:center;gap:10px;min-width:0"><button data-voltar id="b-voltar" hidden></button>
+      <div class="marca"><span class="selo" data-m="selo">K</span><span class="wordmark" data-m="wordmark"><b>Kaptora</b><small>Face Scan</small></span></div></div>
+      <div style="display:flex;align-items:center;gap:8px"><select id="clinica" aria-label="Clínica" title="Trocar de clínica" hidden></select><button data-atualizar></button></div>
     </div>
     <nav class="menu" aria-label="Menu principal">
       <button data-p="inicio" aria-current="page">Início</button>
@@ -392,6 +394,11 @@ async function entrar(){
   if (h){ history.replaceState(null, '', location.pathname); abrirFicha(h[1]); }
 }
 $('#clinica').onchange = e => escolherClinica(e.target.value);
+window.kaptoraVoltar = () => { if (history.state && history.state.p && telaAtual && telaAtual.p !== 'inicio') history.back(); else ir('inicio'); };
+window.addEventListener('popstate', ev => {
+  const e = ev.state; if (!e || !e.p || $('#painel').hidden) return;
+  if (e.p === 'ficha' && e.id) abrirFicha(e.id, true); else ir(e.p, { semHistorico:true });
+});
 function alertaGeral(t){ const a = $('#aviso-geral'); a.textContent = t || ''; a.hidden = !t; }
 
 async function escolherClinica(id){
@@ -409,8 +416,18 @@ async function escolherClinica(id){
 
 /* ---------- Navegação ---------- */
 document.querySelectorAll('.menu button').forEach(b => b.onclick = () => ir(b.dataset.p));
-function ir(p){
+// Cada tela entra no histórico do navegador: a seta de voltar (e o "voltar" do celular) volta à tela anterior
+let telaAtual = null;
+function ir(p, opc){
+  opc = opc || {};
   if (p === 'super'){ location.href = './admin.html'; return; }
+  const estado = { p, id:opc.id || null };
+  if (!opc.semHistorico){
+    if (!telaAtual) history.replaceState(estado, '');
+    else if (!(telaAtual.p === p && telaAtual.id === estado.id)) history.pushState(estado, '');
+  }
+  telaAtual = estado;
+  $('#b-voltar').hidden = p === 'inicio';
   ['inicio', 'pacientes', 'ficha', 'config', 'perfil'].forEach(x => $('#p-' + x).hidden = x !== p);
   document.querySelectorAll('.menu button').forEach(b => b.setAttribute('aria-current', b.dataset.p === (p === 'ficha' ? 'pacientes' : p) ? 'page' : 'false'));
   window.scrollTo(0, 0);
@@ -475,8 +492,8 @@ $('#busca').oninput = desenharPacientes;
 $('#b-nova-paciente').onclick = () => abrirDialogoPaciente(null);
 
 /* ---------- Ficha ---------- */
-async function abrirFicha(id){
-  ir('ficha');
+async function abrirFicha(id, semHistorico){
+  ir('ficha', { id, semHistorico });
   const { data:p, error } = await sb.from('pacientes').select('*').eq('id', id).single();
   if (error){ $('#f-nome').textContent = 'Paciente não encontrada'; return; }
   ST.paciente = p;

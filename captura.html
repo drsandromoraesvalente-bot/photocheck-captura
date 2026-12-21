@@ -189,7 +189,8 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 4px}
 <!-- ================= TELA 1: PREPARO ================= -->
 <main id="tela-inicio" class="coluna">
   <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
-  <div class="marca"><span class="selo" data-m="selo">K</span><span class="wordmark" data-m="wordmark"><b>Kaptora</b><small>Face Scan</small></span><span class="marca-sub" data-m="subtitulo">Avaliação Facial Completa</span></div>
+  <div style="display:flex;align-items:center;gap:10px;min-width:0"><button data-voltar></button>
+  <div class="marca"><span class="selo" data-m="selo">K</span><span class="wordmark" data-m="wordmark"><b>Kaptora</b><small>Face Scan</small></span><span class="marca-sub" data-m="subtitulo">Avaliação Facial Completa</span></div></div>
   <button data-atualizar></button>
   </div>
   <p class="nota" id="ligado-ficha" hidden></p>
@@ -338,6 +339,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 4px}
 
 <!-- ================= TELA 3: REVISÃO ================= -->
 <main id="tela-revisao" class="coluna" hidden>
+  <div><button data-voltar></button></div>
   <div class="marca"><span class="selo" data-m="selo">K</span><span class="wordmark" data-m="wordmark"><b>Kaptora</b><small>Face Scan</small></span><span class="marca-sub" data-m="subtitulo">Avaliação Facial Completa</span></div>
   <header>
     <h1 id="rev-titulo">Revisão das fotos</h1>
