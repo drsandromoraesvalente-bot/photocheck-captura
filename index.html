@@ -188,6 +188,11 @@ dialog form{padding:20px;display:grid;gap:14px}
   <!-- Configurações -->
   <main class="pagina" id="p-config" hidden>
     <div><h1>Configurações</h1><p class="sub">A identidade da sua clínica no Kaptora: aparece para a equipe e para as pacientes.</p></div>
+    <section class="cartao" id="box-polarizada">
+      <h2>Luz polarizada</h2>
+      <label class="chave" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="c-polarizada" style="width:18px;height:18px;margin-top:3px;accent-color:var(--acento)"> <span>Tenho película polarizadora na luz e filtro polarizador na lente (neste aparelho)</span></label>
+      <p class="sub" style="margin:6px 0 0;font-size:13px">Ligado: o pilar Pele do Índice DF pede uma foto com luz polarizada e gera o mapa de manchas e vermelhidão. Desligado: tudo funciona com as fotos comuns, e a nota de pele fica como estimativa.</p>
+    </section>
     <form class="cartao" id="form-marca">
       <h2>Identidade</h2>
       <div class="grade2">
@@ -452,18 +457,24 @@ async function carregarAvaliacoes(){
     const bAn = el('button', { className:'btn peq', type:'button', textContent:a.plano ? 'Abrir análise e planejamento' : 'Avaliar estas fotos', disabled:!temFrente });
     bAn.onclick = () => abrirAnaliseDaAvaliacao(a, bAn);
     const acoes = el('div', { className:'acoes' }, bAn);
+    if (((window.MARCA || {}).modulos || {}).analise !== false){
+      const bIdx = el('button', { className:'btn sec peq', type:'button', textContent:a.indice ? `Índice DF: ${a.indice.total}/100` : 'Índice DF', disabled:!temFrente });
+      bIdx.onclick = () => abrirIndiceDaAvaliacao(a, bIdx);
+      acoes.append(bIdx);
+    }
     if (ehAdmin()){
       const bEx = el('button', { className:'btn perigo peq', type:'button', textContent:'Excluir' });
       bEx.onclick = async () => {
         if (bEx.dataset.c !== '1'){ bEx.dataset.c = '1'; bEx.textContent = 'Toque de novo para excluir'; setTimeout(() => { bEx.dataset.c = ''; bEx.textContent = 'Excluir'; }, 4000); return; }
         const arqs = (a.vistas || []).flatMap(v => v ? [v.arquivo, v.original].filter(Boolean) : []);
+        if (a.indice && a.indice.polarizada) arqs.push(a.indice.polarizada);
         if (arqs.length) await sb.storage.from('capturas').remove(arqs);
         await sb.from('avaliacoes').delete().eq('id', a.id); carregarAvaliacoes();
       };
       acoes.append(bEx);
     }
     box.append(el('article', { className:'cartao avaliacao' },
-      el('div', { className:'cabeca' }, el('div', {}, el('strong', { textContent:(a.plano ? '📊 Avaliação · ' : '📷 Só fotos · ') + fmtDataHora(a.criado_em) }),
+      el('div', { className:'cabeca' }, el('div', {}, el('strong', { textContent:((a.plano || a.indice) ? '📊 Avaliação · ' : '📷 Só fotos · ') + fmtDataHora(a.criado_em) }),
         el('div', { className:'sub', textContent:`${feitas} de 9 vistas${a.profissional ? ' · ' + a.profissional : ''}${a.plano ? ' · planejamento salvo' : ''}` }))),
       mini, acoes));
   });
@@ -502,6 +513,32 @@ async function abrirAnaliseDaAvaliacao(a, botao){
     });
     if (a.plano) m.aplicarPlano(a.plano);
   } catch(e){ console.error(e); botao.textContent = 'Não abriu: ' + (e.message || e); setTimeout(() => { botao.textContent = t; botao.disabled = false; }, 4000); return; }
+  botao.disabled = false; botao.textContent = t;
+}
+
+/* ---------- Índice DF de Vitalidade Facial ---------- */
+async function abrirIndiceDaAvaliacao(a, botao){
+  const t = botao.textContent; botao.disabled = true; botao.textContent = 'Abrindo…';
+  try {
+    const v = n => (a.vistas || []).find(x => x && x.n === n && x.arquivo);
+    const fr = v(1), pf = v(5) || v(6);
+    const [frente, perfil] = await Promise.all([fr ? baixarFoto(fr.arquivo) : null, pf ? baixarFoto(pf.arquivo) : null]);
+    const m = await import('./indice.js');
+    const host = $('#analise-host');
+    const base = `${a.marca_id}/${a.paciente_id}/${a.id}`;
+    $('#painel').hidden = true; host.hidden = false; window.scrollTo(0, 0);
+    await m.abrirIndice({
+      host, paciente:ST.paciente.nome, data:fmtDataHora(a.criado_em), indice:a.indice, frente, perfil,
+      config:{ bundle:caminho('./mediapipe/vision_bundle.js'), wasm:caminho('./mediapipe/wasm'), modelo:caminho('./modelo/face_landmarker.task') },
+      polarizada:{ ativa:m.luzPolarizadaAtiva(),
+        enviar: async blob => { const caminhoArq = `${base}/polarizada.jpg`;
+          const { error } = await sb.storage.from('capturas').upload(caminhoArq, blob, { contentType:blob.type || 'image/jpeg', upsert:true }); if (error) throw error;
+          return { caminho:caminhoArq }; },
+        baixar: baixarFoto },
+      salvar: async indice => { const { error } = await sb.from('avaliacoes').update({ indice }).eq('id', a.id); if (error) throw error; a.indice = indice; },
+      aoVoltar: () => { host.hidden = true; $('#painel').hidden = false; carregarAvaliacoes(); }
+    });
+  } catch(e){ console.error(e); $('#analise-host').hidden = true; $('#painel').hidden = false; botao.textContent = 'Não abriu: ' + (e.message || e); setTimeout(() => { botao.textContent = t; botao.disabled = false; }, 4000); return; }
   botao.disabled = false; botao.textContent = t;
 }
 
@@ -562,6 +599,9 @@ function irParaCaptura(p){
 }
 
 /* ---------- Configurações (identidade da clínica e equipe) ---------- */
+// Luz polarizada: preferência deste aparelho (a clínica liga quando tiver película + filtro)
+$('#c-polarizada').checked = (() => { try { return localStorage.getItem('kaptora-luz-polarizada') === '1'; } catch(e){ return false; } })();
+$('#c-polarizada').onchange = e => { try { e.target.checked ? localStorage.setItem('kaptora-luz-polarizada', '1') : localStorage.removeItem('kaptora-luz-polarizada'); } catch(err){} };
 function carregarConfig(){
   if (!ehAdmin()) return ir('inicio');
   const c = Object.assign({}, window.MARCA_PADRAO, ST.clinica.config || {});
