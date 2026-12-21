@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title data-m="app">Kaptora Face Scan</title>
 <script src="./marca.js"></script>
+<script src="./atualizar.js"></script>
 <script src="./lib/supabase-js-2.45.4.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -142,7 +143,7 @@ dialog form{padding:20px;display:grid;gap:14px}
   <header class="topo">
     <div class="linha1">
       <div class="marca"><span class="selo" data-m="selo">K</span><span class="wordmark" data-m="wordmark"><b>Kaptora</b><small>Face Scan</small></span></div>
-      <select id="clinica" aria-label="Clínica" hidden></select>
+      <div style="display:flex;align-items:center;gap:8px"><select id="clinica" aria-label="Clínica" hidden></select><button data-atualizar></button></div>
     </div>
     <nav class="menu" aria-label="Menu principal">
       <button data-p="inicio" aria-current="page">Início</button>
