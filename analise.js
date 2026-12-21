@@ -108,7 +108,7 @@ const A = {
   tecnica:'',                      // modelo de técnica aplicado no planejamento
   grade:false,                     // grade de terços e quintos (vista de frente)
   mapa:false,                      // Drawn Face Points + MD Codes
-  desenhando:false, corTraco:'#ceb78e', desenhos:{ frente:[], perfil:[] }, traco:null,
+  desenhando:false, soCaneta:false, corTraco:'#ceb78e', desenhos:{ frente:[], perfil:[] }, traco:null,
   sel:null, ajustando:false, antes:false, arrastando:null, renderPendente:false
 };
 
@@ -807,7 +807,8 @@ const ESTILO = `
 .dfa-chip.repor{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
 .dfa-chip.projetar{background:color-mix(in srgb,var(--acento) 22%,transparent);color:var(--fg)}
 .dfa-chip.suavizar{background:color-mix(in srgb,var(--alerta) 18%,transparent);color:var(--alerta)}
-.dfa-cores{display:flex;gap:6px;align-items:center}
+.dfa-cores{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dfa-copia-st{font-size:12px;opacity:.8}
 .dfa-cor{width:28px;height:28px;border-radius:50%;border:2px solid var(--linha)}
 .dfa-cor[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 2px var(--cartao) inset}
 .dfa-m .val .seta{color:var(--fg2);font-size:18px;margin:0 4px}
@@ -844,6 +845,9 @@ function montarTela(){
         <button class="dfa-cor" data-cor="#4fb3a9" style="background:#4fb3a9" aria-label="Verde-água" aria-pressed="false"></button>
         <button class="dfa-cor" data-cor="#e0806e" style="background:#e0806e" aria-label="Vermelho" aria-pressed="false"></button>
         <button class="dfa-btn" id="dfa-apagar">Apagar desenho</button>
+        <button class="dfa-btn" id="dfa-caneta" aria-pressed="false" title="Só a caneta risca; o dedo e a palma da mão não">Só caneta</button>
+        <button class="dfa-btn" id="dfa-salvar-copia" hidden>Salvar cópia na ficha</button>
+        <span class="dfa-copia-st" id="dfa-copia-st" aria-live="polite"></span>
       </span>
       <button class="dfa-btn" id="dfa-trocar">Trocar foto</button>
       <input type="file" id="dfa-arquivo" accept="image/*" hidden>
@@ -871,6 +875,8 @@ function montarTela(){
   $('#dfa-desenhar').onclick = () => { A.desenhando = !A.desenhando; if (A.desenhando) A.ajustando = false; sincronizarBotoes(); pedirDesenho(); };
   s.querySelectorAll('.dfa-cor').forEach(b => b.onclick = () => { A.corTraco = b.dataset.cor; s.querySelectorAll('.dfa-cor').forEach(c => c.setAttribute('aria-pressed', String(c === b))); });
   $('#dfa-apagar').onclick = () => { A.desenhos[A.vista] = []; pedirDesenho(); };
+  $('#dfa-caneta').onclick = () => { A.soCaneta = !A.soCaneta; A.soCanetaEscolhido = true; try { localStorage.setItem('kaptora-so-caneta', A.soCaneta ? '1' : ''); } catch(e){} sincronizarBotoes(); };
+  $('#dfa-salvar-copia').onclick = salvarCopiaDesenhada;
   const antes = $('#dfa-antes');
   const on = e => { e.preventDefault(); A.antes = true; antes.setAttribute('aria-pressed', 'true'); pedirDesenho(); atualizarLista(); };
   const off = () => { if (!A.antes) return; A.antes = false; antes.setAttribute('aria-pressed', 'false'); pedirDesenho(); atualizarLista(); };
@@ -883,6 +889,8 @@ function montarTela(){
   const posFoto = ev => { const r = cv.getBoundingClientRect(), d = A.dados[A.vista]; const k = r.width / d.W; return { x:(ev.clientX - r.left) / k, y:(ev.clientY - r.top) / k, k }; };
   cv.addEventListener('pointerdown', ev => {
     if (A.desenhando && A.dados[A.vista]){
+      if (ev.pointerType === 'pen' && !A.canetaVista){ A.canetaVista = true; if (!A.soCanetaEscolhido){ A.soCaneta = true; sincronizarBotoes(); } }
+      if (A.soCaneta && ev.pointerType !== 'pen' && ev.pointerType !== 'mouse'){ ev.preventDefault(); return; }
       const q = posFoto(ev); A.traco = { vista:A.vista, cor:A.corTraco, pts:[{ x:q.x, y:q.y }] };
       cv.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
     }
@@ -921,6 +929,8 @@ function montarTela(){
 
 function sincronizarBotoes(){
   $('#dfa-ajustar').setAttribute('aria-pressed', String(A.ajustando));
+  const bc = $('#dfa-caneta'); if (bc) bc.setAttribute('aria-pressed', String(!!A.soCaneta));
+  const bs = $('#dfa-salvar-copia'); if (bs) bs.hidden = !A.salvarImagem;
   $('#dfa-grade').setAttribute('aria-pressed', String(A.grade));
   $('#dfa-mapa').setAttribute('aria-pressed', String(A.mapa));
   $('#dfa-grade').hidden = A.vista !== 'frente';
@@ -1141,12 +1151,27 @@ async function baixarPlano(){
   A.ultimoPlano = blob;
 }
 
+async function salvarCopiaDesenhada(){
+  const d = A.dados[A.vista], cv = $('#dfa-canvas'), st = $('#dfa-copia-st'), b = $('#dfa-salvar-copia');
+  if (!d || !A.salvarImagem) return;
+  b.disabled = true; st.textContent = 'Salvando cópia…';
+  try {
+    A.antes = false; desenhar();
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
+    await A.salvarImagem(blob, A.vista);
+    st.textContent = 'Cópia salva na ficha.';
+  } catch(e){ console.error(e); st.textContent = 'Não salvou: ' + (e.message || e); }
+  b.disabled = false; setTimeout(() => { if (st.textContent === 'Cópia salva na ficha.') st.textContent = ''; }, 4000);
+}
+
 function renderTudo(){ renderVazio(); sincronizarBotoes(); atualizarLista(); montarSimulacao(); pedirDesenho(); }
 
 /* ---------- Entrada pública ---------- */
-export async function abrirAnalise({ frente, perfil, paciente, config, marca:M, mostrar, aoVoltar, galeria, salvar, excluir }){
+export async function abrirAnalise({ frente, perfil, paciente, config, marca:M, mostrar, aoVoltar, galeria, salvar, excluir, salvarImagem }){
   A.config = config; A.mostrar = mostrar; A.aoVoltar = aoVoltar; A.paciente = paciente || '';
-  A.galeria = galeria || []; A.salvar = salvar || null; A.excluir = excluir || null;
+  A.galeria = galeria || []; A.salvar = salvar || null; A.excluir = excluir || null; A.salvarImagem = salvarImagem || null;
+  try { const c = localStorage.getItem('kaptora-so-caneta'); A.soCanetaEscolhido = c !== null; A.soCaneta = c === '1'; } catch(e){ A.soCanetaEscolhido = false; }
+  A.canetaVista = false;
   A.marca = M || window.MARCA || null;
   montarTela();
   // Marca do cliente (white label)

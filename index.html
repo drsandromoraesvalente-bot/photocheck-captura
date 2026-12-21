@@ -468,15 +468,19 @@ async function carregarAvaliacoes(){
         if (bEx.dataset.c !== '1'){ bEx.dataset.c = '1'; bEx.textContent = 'Toque de novo para excluir'; setTimeout(() => { bEx.dataset.c = ''; bEx.textContent = 'Excluir'; }, 4000); return; }
         const arqs = (a.vistas || []).flatMap(v => v ? [v.arquivo, v.original].filter(Boolean) : []);
         if (a.indice && a.indice.polarizada) arqs.push(a.indice.polarizada);
+        if (a._desenhos) arqs.push(...a._desenhos);
         if (arqs.length) await sb.storage.from('capturas').remove(arqs);
         await sb.from('avaliacoes').delete().eq('id', a.id); carregarAvaliacoes();
       };
       acoes.append(bEx);
     }
+    // Cópias desenhadas (salvas pela análise, com a caneta)
+    const desenhos = el('div', { className:'miniaturas' }); desenhos.hidden = true;
+    carregarDesenhos(a, desenhos);
     box.append(el('article', { className:'cartao avaliacao' },
       el('div', { className:'cabeca' }, el('div', {}, el('strong', { textContent:((a.plano || a.indice) ? '📊 Avaliação · ' : '📷 Só fotos · ') + fmtDataHora(a.criado_em) }),
         el('div', { className:'sub', textContent:`${feitas} de 9 vistas${a.profissional ? ' · ' + a.profissional : ''}${a.plano ? ' · planejamento salvo' : ''}` }))),
-      mini, acoes));
+      mini, desenhos, acoes));
   });
 }
 
@@ -501,6 +505,11 @@ async function abrirAnaliseDaAvaliacao(a, botao){
     await m.abrirAnalise({
       frente, perfil, paciente:ST.paciente.nome, marca:window.MARCA, galeria,
       salvar: salvarPlano,
+      salvarImagem: async (blob, vista) => {
+        const quando = new Date().toISOString().replace(/[:.]/g, '-');
+        const arq = `${a.marca_id}/${a.paciente_id}/${a.id}/desenhos/${quando}_${vista}.jpg`;
+        const { error } = await sb.storage.from('capturas').upload(arq, blob, { contentType:'image/jpeg', upsert:false }); if (error) throw error;
+      },
       excluir: async () => { const { error } = await sb.from('avaliacoes').update({ plano:null }).eq('id', a.id); if (error) throw error; a.plano = null; apagado = true; },
       config:{ bundle:caminho('./mediapipe/vision_bundle.js'), wasm:caminho('./mediapipe/wasm'), modelo:caminho('./modelo/face_landmarker.task') },
       mostrar: () => { $('#painel').hidden = true; host.hidden = false; },
@@ -514,6 +523,21 @@ async function abrirAnaliseDaAvaliacao(a, botao){
     if (a.plano) m.aplicarPlano(a.plano);
   } catch(e){ console.error(e); botao.textContent = 'Não abriu: ' + (e.message || e); setTimeout(() => { botao.textContent = t; botao.disabled = false; }, 4000); return; }
   botao.disabled = false; botao.textContent = t;
+}
+
+async function carregarDesenhos(a, box){
+  try {
+    const pasta = `${a.marca_id}/${a.paciente_id}/${a.id}/desenhos`;
+    const { data } = await sb.storage.from('capturas').list(pasta, { limit:50, sortBy:{ column:'name', order:'desc' } });
+    const arqs = (data || []).filter(f => /\.jpe?g$/i.test(f.name)).map(f => `${pasta}/${f.name}`);
+    if (!arqs.length) return;
+    const { data:us } = await sb.storage.from('capturas').createSignedUrls(arqs, 3600);
+    box.append(el('div', { className:'sub', textContent:'✏️ Cópias desenhadas', style:'grid-column:1/-1;font-size:13px' }));
+    (us || []).forEach(u => { if (!u.signedUrl) return;
+      const im = el('img', { src:u.signedUrl, alt:'Cópia desenhada', loading:'lazy' }); im.style.cursor = 'zoom-in'; im.onclick = () => window.open(u.signedUrl, '_blank', 'noopener');
+      box.append(el('figure', {}, im)); });
+    box.hidden = false; a._desenhos = arqs;
+  } catch(e){ console.error('desenhos', e); }
 }
 
 /* ---------- Índice DF de Vitalidade Facial ---------- */
