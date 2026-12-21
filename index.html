@@ -45,6 +45,9 @@ h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0;line-hei
 .campo{display:grid;gap:6px}
 .campo label{font-weight:600;font-size:14px}
 .campo .ajuda{font-size:12px;color:var(--fg2)}
+.senha-box{position:relative}
+.senha-box input{padding-right:84px !important}
+.senha-olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--acento);font:600 13px var(--f-corpo);padding:8px 10px;cursor:pointer;border-radius:8px}
 .campo input:not([type=checkbox]):not([type=color]):not([type=file]),.campo textarea,.campo select{border:1px solid var(--linha);background:var(--bg);border-radius:8px;padding:10px 12px;min-height:46px;width:100%}
 .campo textarea{min-height:96px;resize:vertical}
 .grade2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -298,6 +301,16 @@ const fmtDataHora = d => d ? new Date(d).toLocaleString('pt-BR', { day:'2-digit'
 const inicial = n => (String(n || '?').trim()[0] || '?').toUpperCase();
 function status(sel, t, tipo){ const el = $(sel); el.textContent = t || ''; el.className = 'status' + (tipo ? ' ' + tipo : ''); }
 function limpar(el){ while (el.firstChild) el.removeChild(el.firstChild); }
+// Botão "Mostrar/Ocultar" em todos os campos de senha
+document.querySelectorAll('input[type=password]').forEach(inp => {
+  const box = document.createElement('div'); box.className = 'senha-box';
+  inp.parentNode.insertBefore(box, inp); box.append(inp);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'senha-olho';
+  b.textContent = 'Mostrar'; b.setAttribute('aria-label', 'Mostrar senha'); b.setAttribute('aria-pressed', 'false');
+  b.onclick = () => { const ver = inp.type === 'password'; inp.type = ver ? 'text' : 'password';
+    b.textContent = ver ? 'Ocultar' : 'Mostrar'; b.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha'); b.setAttribute('aria-pressed', String(ver)); inp.focus(); };
+  box.append(b);
+});
 function el(tag, props, ...filhos){ const e = document.createElement(tag); Object.assign(e, props || {}); filhos.forEach(f => f != null && e.append(f)); return e; }
 const ehAdmin = () => ST.papel === 'admin' || ST.papel === 'super';
 
